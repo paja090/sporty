@@ -1,18 +1,22 @@
-import { useQuery } from '@tanstack/react-query';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { dataApi } from '../lib/api';
 import { progressToNextLevel } from '../lib/gamification';
 import { useAuth } from '../providers/AuthProvider';
+import type { Notification, Session } from '../types/models';
 
 export const DashboardPage = () => {
   const { profile, user } = useAuth();
-  const { data: sessions = [] } = useQuery({ queryKey: ['sessions'], queryFn: () => dataApi.listSessions() });
-  const { data: notifications = [] } = useQuery({
-    enabled: !!user,
-    queryKey: ['notifications', user?.uid],
-    queryFn: () => dataApi.listNotifications(user!.uid)
-  });
-  const nextSession = sessions.find((s) => new Date(s.dateTime).getTime() > Date.now());
+  const [sessions, setSessions] = useState<Session[]>([]);
+  const [notifications, setNotifications] = useState<Notification[]>([]);
+
+  useEffect(() => { dataApi.listSessions().then(setSessions); }, []);
+  useEffect(() => {
+    if (!user) return;
+    dataApi.listNotifications(user.uid).then((n) => setNotifications(n as Notification[]));
+  }, [user]);
+
+  const nextSession = useMemo(() => sessions.find((s) => new Date(s.dateTime).getTime() > Date.now()), [sessions]);
   const progress = progressToNextLevel(profile?.totalXP ?? 0);
 
   return (
@@ -35,7 +39,7 @@ export const DashboardPage = () => {
       </section>
       <section className="card lg:col-span-3">
         <h3 className="font-semibold mb-2">Notifications</h3>
-        {notifications.length === 0 ? <p className="text-slate-400">Nothing yet.</p> : notifications.map((n: any) => <p key={n.id}>• {n.title}</p>)}
+        {notifications.length === 0 ? <p className="text-slate-400">Nothing yet.</p> : notifications.map((n) => <p key={n.id}>• {n.title}</p>)}
       </section>
     </div>
   );

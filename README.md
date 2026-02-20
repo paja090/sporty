@@ -4,32 +4,53 @@ SportPulse is a dark-themed web app for organizing amateur sports sessions with 
 
 ## Architecture (brief)
 - **Frontend**: React + TypeScript + Vite + TailwindCSS with route-based pages.
-- **State/Data**: React Query for async cache + Firebase SDK hooks.
+- **State/Data**: lightweight React hooks + Firebase SDK (no private/scoped data layer packages).
 - **Backend**: Firebase Auth (email/password) + Firestore for all entities.
 - **Security**: Firestore rules enforce user-owned writes, organizer attendance permissions, and admin override.
 - **Gamification**: client-side XP, levels, streak checks, and data-driven badge unlocks from `badge_defs`.
 
-## Features implemented
-- Authentication with register/login.
-- User profile (displayName/city/favoriteSports/avatarUrl/role).
-- Sessions CRUD-lite: create/list/details.
-- Booking safety checks: OPEN/CONFIRMED/CANCELLED transitions based on paid seats + deadlines.
-- Join/pay/cancel reservation with waitlist promotion + notification.
-- Attendance marking (organizer/admin), XP gain, level update, badge unlock checks.
-- Leaderboards tabs (global/city/sport).
-- Admin panel for venue CRUD + manual “Run checks”.
-- Firestore rules for MVP safety.
+## Install (npm)
+```bash
+npm install
+npm run dev
+```
 
-## Routes
-- `/` Landing + upcoming sessions
-- `/auth` Login/Register
-- `/app` Dashboard
-- `/app/sessions`
-- `/app/sessions/:id`
-- `/app/create`
-- `/app/profile`
-- `/app/leaderboards`
-- `/app/admin`
+## Clean reinstall (npm)
+```bash
+npm run clean
+npm run fresh-install
+npm run dev
+```
+
+## Alternative package managers
+### pnpm
+```bash
+pnpm install
+pnpm dev
+```
+
+### yarn
+```bash
+yarn install
+yarn dev
+```
+
+## If you hit npm 403 / registry errors
+1. Ensure `.npmrc` contains:
+   ```ini
+   registry=https://registry.npmjs.org/
+   @*:registry=https://registry.npmjs.org/
+   strict-ssl=true
+   ```
+2. Check effective registry:
+   ```bash
+   npm config get registry
+   ```
+3. Check proxy-related env vars (common cause in restricted networks):
+   ```bash
+   env | grep -Ei 'proxy|npm_config'
+   ```
+4. If corporate proxy blocks npm scopes, use internal mirror or clear proxy envs for install.
 
 ## Firebase setup
 1. Create Firebase project.
@@ -45,12 +66,6 @@ SportPulse is a dark-themed web app for organizing amateur sports sessions with 
    npm run build
    firebase deploy --only hosting
    ```
-
-## Local run
-```bash
-npm install
-npm run dev
-```
 
 ## Seed sample data (optional)
 ```bash

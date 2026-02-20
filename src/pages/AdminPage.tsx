@@ -1,29 +1,25 @@
-import { FormEvent, useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { FormEvent, useEffect, useState } from 'react';
 import { dataApi } from '../lib/api';
+import type { Venue } from '../types/models';
 
 export const AdminPage = () => {
-  const queryClient = useQueryClient();
-  const { data: venues = [] } = useQuery({ queryKey: ['venues'], queryFn: dataApi.getVenues });
+  const [venues, setVenues] = useState<Venue[]>([]);
   const [venue, setVenue] = useState({ name: '', address: '', city: '', pricePerHour: 50, capacityDefault: 10, contactInfo: '', cancellationPolicy: '' });
 
-  const saveVenue = useMutation({
-    mutationFn: () => dataApi.saveVenue(venue),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['venues'] })
-  });
+  const refreshVenues = () => dataApi.getVenues().then(setVenues);
+  useEffect(() => { refreshVenues(); }, []);
 
-  const checks = useMutation({ mutationFn: dataApi.runSessionChecks });
-
-  const submit = (e: FormEvent) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
-    saveVenue.mutate();
+    await dataApi.saveVenue(venue);
+    await refreshVenues();
   };
 
   return (
     <div className="space-y-4">
       <section className="card">
         <h1 className="text-xl font-semibold">Admin controls</h1>
-        <button className="btn-primary mt-2" onClick={() => checks.mutate()}>Run checks (confirm/cancel)</button>
+        <button className="btn-primary mt-2" onClick={() => dataApi.runSessionChecks()}>Run checks (confirm/cancel)</button>
       </section>
       <form className="card space-y-2" onSubmit={submit}>
         <h2 className="font-semibold">Create venue</h2>

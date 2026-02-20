@@ -1,18 +1,20 @@
-import { useMemo, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useEffect, useMemo, useState } from 'react';
 import { dataApi } from '../lib/api';
 import { useAuth } from '../providers/AuthProvider';
+import type { UserProfile } from '../types/models';
 
 export const LeaderboardsPage = () => {
   const [tab, setTab] = useState<'global' | 'city' | 'sport'>('global');
   const { profile } = useAuth();
-  const { data = [] } = useQuery({ queryKey: ['leaderboards'], queryFn: dataApi.listLeaderboards });
+  const [rowsRaw, setRowsRaw] = useState<UserProfile[]>([]);
+
+  useEffect(() => { dataApi.listLeaderboards().then(setRowsRaw); }, []);
 
   const rows = useMemo(() => {
-    if (tab === 'city') return data.filter((u) => u.city === profile?.city);
-    if (tab === 'sport') return data.filter((u) => u.favoriteSports?.includes(profile?.favoriteSports[0] as any));
-    return data;
-  }, [data, tab, profile]);
+    if (tab === 'city') return rowsRaw.filter((u) => u.city === profile?.city);
+    if (tab === 'sport') return rowsRaw.filter((u) => u.favoriteSports?.includes(profile?.favoriteSports?.[0] as any));
+    return rowsRaw;
+  }, [rowsRaw, tab, profile]);
 
   return (
     <div className="card">

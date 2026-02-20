@@ -1,38 +1,29 @@
-import { FormEvent, useMemo, useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { dataApi } from '../lib/api';
 import { getWarning } from '../lib/gamification';
 import { useAuth } from '../providers/AuthProvider';
+import type { Reservation, Session } from '../types/models';
 
 export const SessionDetailsPage = () => {
   const { id = '' } = useParams();
   const { user, profile } = useAuth();
-  const queryClient = useQueryClient();
+  const [session, setSession] = useState<Session | null>(null);
+  const [reservations, setReservations] = useState<Reservation[]>([]);
   const [review, setReview] = useState({ stars: 5, comment: '' });
 
-  const { data: session } = useQuery({ queryKey: ['session', id], queryFn: () => dataApi.getSession(id) });
-  const { data: reservations = [] } = useQuery({ queryKey: ['res', id], queryFn: () => dataApi.listReservations(id), enabled: !!session });
+  const refresh = async () => {
+    const s = await dataApi.getSession(id);
+    setSession(s);
+    if (s) setReservations(await dataApi.listReservations(id));
+  };
+
+  useEffect(() => { refresh(); }, [id]);
 
   const myRes = reservations.find((r) => r.userId === user?.uid && r.status !== 'cancelled');
   const paidSeats = reservations.filter((r) => r.paid && r.status === 'reserved').length;
   const warning = session ? getWarning(session, paidSeats) : '';
   const isOrganizer = session?.organizerId === user?.uid || profile?.role === 'admin';
-
-  const join = useMutation({
-    mutationFn: () => dataApi.joinSession(session!, user!.uid),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['res', id] })
-  });
-
-  const pay = useMutation({
-    mutationFn: () => dataApi.payReservation(myRes!),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['res', id] })
-  });
-
-  const cancel = useMutation({
-    mutationFn: () => dataApi.cancelReservation(myRes!),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['res', id] })
-  });
 
   const canRefund = useMemo(() => {
     if (!session || !myRes) return false;
@@ -57,9 +48,9 @@ export const SessionDetailsPage = () => {
       </section>
 
       <section className="card flex gap-2 flex-wrap">
-        {!myRes && <button className="btn-primary" onClick={() => join.mutate()}>Join</button>}
-        {myRes && !myRes.paid && myRes.status === 'reserved' && <button className="btn-primary" onClick={() => pay.mutate()}>Pay (mock)</button>}
-        {myRes && <button className="btn-secondary" onClick={() => cancel.mutate()}>Cancel {canRefund ? '(refundable)' : '(non-refundable)'}</button>}
+        {!myRes && <button className="btn-primary" onClick={async () => { await dataApi.joinSession(session, user!.uid); await refresh(); }}>Join</button>}
+        {myRes && !myRes.paid && myRes.status === 'reserved' && <button className="btn-primary" onClick={async () => { await dataApi.payReservation(myRes); await refresh(); }}>Pay (mock)</button>}
+        {myRes && <button className="btn-secondary" onClick={async () => { await dataApi.cancelReservation(myRes); await refresh(); }}>Cancel {canRefund ? '(refundable)' : '(non-refundable)'}</button>}
       </section>
 
       <section className="card">
@@ -73,7 +64,7 @@ export const SessionDetailsPage = () => {
         <section className="card space-y-2">
           <h3 className="font-semibold">Organizer tools</h3>
           {reservations.filter((r) => r.paid && r.status === 'reserved').map((r) => (
-            <button key={r.id} className="btn-secondary" onClick={() => dataApi.markAttendance({ session, userId: r.userId, attended: true, markedBy: user!.uid })}>
+            <button key={r.id} className="btn-secondary" onClick={async () => { await dataApi.markAttendance({ session, userId: r.userId, attended: true, markedBy: user!.uid }); await refresh(); }}>
               Mark attended: {r.userId}
             </button>
           ))}

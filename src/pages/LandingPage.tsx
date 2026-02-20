@@ -1,10 +1,15 @@
-import { useQuery } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { dataApi } from '../lib/api';
 import { SessionCard } from '../components/SessionCard';
+import type { Session } from '../types/models';
 
 export const LandingPage = () => {
-  const { data = [] } = useQuery({ queryKey: ['public-sessions'], queryFn: () => dataApi.listSessions() });
+  const [sessions, setSessions] = useState<Session[]>([]);
+
+  useEffect(() => {
+    dataApi.listSessions().then(setSessions);
+  }, []);
 
   return (
     <div className="mx-auto max-w-6xl p-6 text-slate-100">
@@ -17,7 +22,7 @@ export const LandingPage = () => {
       </section>
       <h2 className="text-xl font-semibold mb-3">Upcoming sessions</h2>
       <div className="grid md:grid-cols-2 gap-3">
-        {data.slice(0, 6).map((s) => <SessionCard key={s.id} session={s} />)}
+        {sessions.slice(0, 6).map((s) => <SessionCard key={s.id} session={s} />)}
       </div>
     </div>
   );
