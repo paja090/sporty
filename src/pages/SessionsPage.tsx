@@ -1,0 +1,27 @@
+import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
+import { dataApi } from '../lib/api';
+import { SessionCard } from '../components/SessionCard';
+
+export const SessionsPage = () => {
+  const [sport, setSport] = useState('');
+  const [city, setCity] = useState('');
+  const { data = [] } = useQuery({
+    queryKey: ['sessions', sport, city],
+    queryFn: () => dataApi.listSessions({ sport: sport as any || undefined, city: city || undefined })
+  });
+
+  return (
+    <div>
+      <div className="card mb-4 grid md:grid-cols-3 gap-3">
+        <select className="input" value={sport} onChange={(e) => setSport(e.target.value)}>
+          <option value="">All sports</option><option>volleyball</option><option>football</option><option>badminton</option><option>squash</option>
+        </select>
+        <input className="input" placeholder="City" value={city} onChange={(e) => setCity(e.target.value)} />
+      </div>
+      <div className="grid md:grid-cols-2 gap-3">
+        {data.map((s) => <SessionCard key={s.id} session={s} />)}
+      </div>
+    </div>
+  );
+};

@@ -1,0 +1,24 @@
+import { useQuery } from '@tanstack/react-query';
+import { Link } from 'react-router-dom';
+import { dataApi } from '../lib/api';
+import { SessionCard } from '../components/SessionCard';
+
+export const LandingPage = () => {
+  const { data = [] } = useQuery({ queryKey: ['public-sessions'], queryFn: () => dataApi.listSessions() });
+
+  return (
+    <div className="mx-auto max-w-6xl p-6 text-slate-100">
+      <section className="card mb-6">
+        <h1 className="text-4xl font-bold mb-3">SportPulse</h1>
+        <p className="text-slate-300">Find sessions, lock your seat, level up with XP and badges.</p>
+        <div className="mt-4 flex gap-2">
+          <Link to="/auth" className="btn-primary">Login / Register</Link>
+        </div>
+      </section>
+      <h2 className="text-xl font-semibold mb-3">Upcoming sessions</h2>
+      <div className="grid md:grid-cols-2 gap-3">
+        {data.slice(0, 6).map((s) => <SessionCard key={s.id} session={s} />)}
+      </div>
+    </div>
+  );
+};
