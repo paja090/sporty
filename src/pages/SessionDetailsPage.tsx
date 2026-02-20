@@ -13,12 +13,23 @@ export const SessionDetailsPage = () => {
   const [review, setReview] = useState({ stars: 5, comment: '' });
 
   const refresh = async () => {
-    const s = await dataApi.getSession(id);
-    setSession(s);
-    if (s) setReservations(await dataApi.listReservations(id));
+    try {
+      const s = await dataApi.getSession(id);
+      setSession(s);
+      if (s) {
+        setReservations(await dataApi.listReservations(id));
+      } else {
+        setReservations([]);
+      }
+    } catch {
+      setSession(null);
+      setReservations([]);
+    }
   };
 
-  useEffect(() => { refresh(); }, [id]);
+  useEffect(() => {
+    refresh();
+  }, [id]);
 
   const myRes = reservations.find((r) => r.userId === user?.uid && r.status !== 'cancelled');
   const paidSeats = reservations.filter((r) => r.paid && r.status === 'reserved').length;
@@ -36,7 +47,7 @@ export const SessionDetailsPage = () => {
     setReview({ stars: 5, comment: '' });
   };
 
-  if (!session) return <div className="card">Loading...</div>;
+  if (!session) return <div className="card">Session not found or Firebase not configured yet.</div>;
 
   return (
     <div className="space-y-4">

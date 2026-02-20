@@ -1,5 +1,6 @@
 import { Link, Outlet } from 'react-router-dom';
 import { useAuth } from '../providers/AuthProvider';
+import { FirebaseNotice } from './FirebaseNotice';
 
 export const Layout = () => {
   const { profile, logout } = useAuth();
@@ -24,7 +25,7 @@ export const Layout = () => {
           </div>
         </nav>
       </header>
-      <main className="mx-auto max-w-6xl p-4"><Outlet /></main>
+      <main className="mx-auto max-w-6xl p-4"><FirebaseNotice /><Outlet /></main>
     </div>
   );
 };

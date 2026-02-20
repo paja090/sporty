@@ -8,7 +8,7 @@ export const ProfilePage = () => {
 
   useEffect(() => {
     if (!user) return;
-    dataApi.getUserBadges(user.uid).then(setBadges);
+    dataApi.getUserBadges(user.uid).then(setBadges).catch(() => setBadges([]));
   }, [user]);
 
   return (

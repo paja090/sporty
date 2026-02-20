@@ -10,7 +10,7 @@ export const CreateSessionPage = () => {
   const [venues, setVenues] = useState<Venue[]>([]);
   const [form, setForm] = useState({ sport: 'volleyball', dateTime: '', durationMinutes: 90, venueId: '', capacity: 12, minPlayersRequired: 8, pricePerPlayer: 10, notes: '' });
 
-  useEffect(() => { dataApi.getVenues().then((v) => { setVenues(v); if (v[0]) setForm((f) => ({ ...f, venueId: f.venueId || v[0].id })); }); }, []);
+  useEffect(() => { dataApi.getVenues().then((v) => { setVenues(v); if (v[0]) setForm((f) => ({ ...f, venueId: f.venueId || v[0].id })); }).catch(() => setVenues([])); }, []);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();

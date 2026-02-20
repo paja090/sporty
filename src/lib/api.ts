@@ -12,12 +12,17 @@ import {
   where
 } from 'firebase/firestore';
 import { createUserWithEmailAndPassword, signInWithEmailAndPassword, updateProfile } from 'firebase/auth';
-import { auth, db } from './firebase';
+import { auth, db, firebaseConfigError } from './firebase';
 import { XP_RULES, calcLevel, evaluateSessionStatus, getWeekKey, unlockedBadges } from './gamification';
 import type { BadgeDef, Reservation, Session, SportType, UserProfile, Venue } from '../types/models';
 
+const assertFirebase = () => {
+  if (!auth || !db) throw new Error(firebaseConfigError ?? 'Firebase is not configured');
+};
+
 export const authApi = {
   async register(email: string, password: string, profile: Omit<UserProfile, 'uid' | 'totalXP' | 'level' | 'streakWeeks' | 'createdAt' | 'role'>) {
+    assertFirebase();
     const cred = await createUserWithEmailAndPassword(auth, email, password);
     await updateProfile(cred.user, { displayName: profile.displayName });
     await setDoc(doc(db, 'users', cred.user.uid), {
@@ -30,22 +35,29 @@ export const authApi = {
       createdAt: new Date().toISOString()
     });
   },
-  login: (email: string, password: string) => signInWithEmailAndPassword(auth, email, password)
+  login: (email: string, password: string) => {
+    assertFirebase();
+    return signInWithEmailAndPassword(auth, email, password);
+  }
 };
 
 export const dataApi = {
   async getUser(uid: string) {
+    assertFirebase();
     const snap = await getDoc(doc(db, 'users', uid));
     return snap.exists() ? (snap.data() as UserProfile) : null;
   },
   async upsertUser(uid: string, patch: Partial<UserProfile>) {
+    assertFirebase();
     await updateDoc(doc(db, 'users', uid), patch as object);
   },
   async getVenues() {
+    assertFirebase();
     const snaps = await getDocs(query(collection(db, 'venues'), orderBy('name')));
     return snaps.docs.map((d) => ({ id: d.id, ...(d.data() as object) } as Venue));
   },
   async saveVenue(venue: Partial<Venue> & { id?: string }) {
+    assertFirebase();
     if (venue.id) {
       await updateDoc(doc(db, 'venues', venue.id), venue as object);
       return venue.id;
@@ -54,6 +66,7 @@ export const dataApi = {
     return ref.id;
   },
   async listSessions(filters?: { sport?: SportType; city?: string }) {
+    assertFirebase();
     const constraints = [orderBy('dateTime')];
     if (filters?.sport) constraints.push(where('sport', '==', filters.sport));
     if (filters?.city) constraints.push(where('city', '==', filters.city));
@@ -61,11 +74,13 @@ export const dataApi = {
     return snaps.docs.map((d) => ({ id: d.id, ...(d.data() as object) } as Session));
   },
   async getSession(sessionId: string) {
+    assertFirebase();
     const snap = await getDoc(doc(db, 'sessions', sessionId));
     if (!snap.exists()) return null;
     return { id: snap.id, ...(snap.data() as object) } as Session;
   },
   async createSession(payload: Omit<Session, 'id' | 'createdAt' | 'status'>) {
+    assertFirebase();
     const ref = await addDoc(collection(db, 'sessions'), {
       ...payload,
       status: 'OPEN',
@@ -74,10 +89,12 @@ export const dataApi = {
     return ref.id;
   },
   async listReservations(sessionId: string) {
+    assertFirebase();
     const snaps = await getDocs(query(collection(db, 'reservations'), where('sessionId', '==', sessionId)));
     return snaps.docs.map((d) => ({ id: d.id, ...(d.data() as object) } as Reservation));
   },
   async joinSession(session: Session, userId: string) {
+    assertFirebase();
     const reservations = await this.listReservations(session.id);
     const activeSeats = reservations.filter((r) => r.status === 'reserved').length;
     const status = activeSeats >= session.capacity ? 'waitlist' : 'reserved';
@@ -90,6 +107,7 @@ export const dataApi = {
     });
   },
   async cancelReservation(reservation: Reservation) {
+    assertFirebase();
     await updateDoc(doc(db, 'reservations', reservation.id), {
       status: 'cancelled',
       cancelledAt: new Date().toISOString()
@@ -114,6 +132,7 @@ export const dataApi = {
     }
   },
   async payReservation(reservation: Reservation) {
+    assertFirebase();
     await updateDoc(doc(db, 'reservations', reservation.id), { paid: true });
     await addDoc(collection(db, 'payments'), {
       reservationId: reservation.id,
@@ -127,6 +146,7 @@ export const dataApi = {
     });
   },
   async runSessionChecks() {
+    assertFirebase();
     const sessions = await this.listSessions();
     for (const session of sessions) {
       const reservations = await this.listReservations(session.id);
@@ -141,6 +161,7 @@ export const dataApi = {
     }
   },
   async markAttendance(params: { session: Session; userId: string; attended: boolean; markedBy: string }) {
+    assertFirebase();
     await addDoc(collection(db, 'attendance'), {
       sessionId: params.session.id,
       userId: params.userId,
@@ -181,20 +202,24 @@ export const dataApi = {
     }
   },
   async addReview(payload: { sessionId: string; userId: string; stars: number; comment: string; organizerStars?: number; organizerPrivateNote?: string }) {
+    assertFirebase();
     await addDoc(collection(db, 'reviews'), {
       ...payload,
       createdAt: new Date().toISOString()
     });
   },
   async listNotifications(userId: string) {
+    assertFirebase();
     const snaps = await getDocs(query(collection(db, 'notifications'), where('userId', '==', userId), orderBy('createdAt', 'desc')));
     return snaps.docs.map((d) => ({ id: d.id, ...(d.data() as object) }));
   },
   async listLeaderboards() {
+    assertFirebase();
     const users = await getDocs(query(collection(db, 'users'), orderBy('totalXP', 'desc')));
     return users.docs.map((d) => d.data() as UserProfile);
   },
   async getUserBadges(uid: string) {
+    assertFirebase();
     const badges = await getDocs(query(collection(db, 'user_badges'), where('userId', '==', uid)));
     return badges.docs.map((d) => d.data());
   }

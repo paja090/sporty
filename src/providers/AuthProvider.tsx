@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
-import { auth } from '../lib/firebase';
+import { auth, isFirebaseConfigured } from '../lib/firebase';
 import { dataApi } from '../lib/api';
 import type { UserProfile } from '../types/models';
 
@@ -20,11 +20,16 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [loading, setLoading] = useState(true);
 
   const refreshProfile = async () => {
-    if (!auth.currentUser) return;
+    if (!auth?.currentUser) return;
     setProfile(await dataApi.getUser(auth.currentUser.uid));
   };
 
   useEffect(() => {
+    if (!isFirebaseConfigured || !auth) {
+      setLoading(false);
+      return;
+    }
+
     return onAuthStateChanged(auth, async (nextUser) => {
       setUser(nextUser);
       if (nextUser) {
@@ -37,7 +42,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   }, []);
 
   const value = useMemo(
-    () => ({ user, profile, loading, logout: () => signOut(auth), refreshProfile }),
+    () => ({ user, profile, loading, logout: () => (auth ? signOut(auth) : Promise.resolve()), refreshProfile }),
     [user, profile, loading]
   );
 

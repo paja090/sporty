@@ -10,10 +10,10 @@ export const DashboardPage = () => {
   const [sessions, setSessions] = useState<Session[]>([]);
   const [notifications, setNotifications] = useState<Notification[]>([]);
 
-  useEffect(() => { dataApi.listSessions().then(setSessions); }, []);
+  useEffect(() => { dataApi.listSessions().then(setSessions).catch(() => setSessions([])); }, []);
   useEffect(() => {
     if (!user) return;
-    dataApi.listNotifications(user.uid).then((n) => setNotifications(n as Notification[]));
+    dataApi.listNotifications(user.uid).then((n) => setNotifications(n as Notification[])).catch(() => setNotifications([]));
   }, [user]);
 
   const nextSession = useMemo(() => sessions.find((s) => new Date(s.dateTime).getTime() > Date.now()), [sessions]);

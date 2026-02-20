@@ -9,7 +9,7 @@ export const SessionsPage = () => {
   const [sessions, setSessions] = useState<Session[]>([]);
 
   useEffect(() => {
-    dataApi.listSessions({ sport: (sport || undefined) as SportType | undefined, city: city || undefined }).then(setSessions);
+    dataApi.listSessions({ sport: (sport || undefined) as SportType | undefined, city: city || undefined }).then(setSessions).catch(() => setSessions([]));
   }, [sport, city]);
 
   return (

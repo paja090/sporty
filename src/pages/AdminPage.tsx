@@ -6,7 +6,7 @@ export const AdminPage = () => {
   const [venues, setVenues] = useState<Venue[]>([]);
   const [venue, setVenue] = useState({ name: '', address: '', city: '', pricePerHour: 50, capacityDefault: 10, contactInfo: '', cancellationPolicy: '' });
 
-  const refreshVenues = () => dataApi.getVenues().then(setVenues);
+  const refreshVenues = () => dataApi.getVenues().then(setVenues).catch(() => setVenues([]));
   useEffect(() => { refreshVenues(); }, []);
 
   const submit = async (e: FormEvent) => {

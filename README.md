@@ -35,6 +35,16 @@ yarn install
 yarn dev
 ```
 
+
+## If you see a blank page
+Most often this happens when Firebase env vars are missing and app initialization crashes early.
+
+1. Copy `.env.example` to `.env`
+2. Fill all `VITE_FIREBASE_*` keys
+3. Restart dev server
+
+The app now shows an in-app warning banner when Firebase is not configured.
+
 ## If you hit npm 403 / registry errors
 1. Ensure `.npmrc` contains:
    ```ini

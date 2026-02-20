@@ -8,7 +8,7 @@ export const LeaderboardsPage = () => {
   const { profile } = useAuth();
   const [rowsRaw, setRowsRaw] = useState<UserProfile[]>([]);
 
-  useEffect(() => { dataApi.listLeaderboards().then(setRowsRaw); }, []);
+  useEffect(() => { dataApi.listLeaderboards().then(setRowsRaw).catch(() => setRowsRaw([])); }, []);
 
   const rows = useMemo(() => {
     if (tab === 'city') return rowsRaw.filter((u) => u.city === profile?.city);
